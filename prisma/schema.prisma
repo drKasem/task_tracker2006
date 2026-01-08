@@ -1,0 +1,55 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Company {
+  id       String    @id @default(uuid())
+  name     String
+  users    User[]
+  projects Project[]
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  role      String   // "MANAGER" | "ASSIGNER" | "WORKER"
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id])
+
+  assignedTasks Task[] @relation("WorkerTasks")
+  createdTasks  Task[] @relation("AssignerTasks")
+
+  projects Project[] @relation("ProjectMembers")
+}
+
+model Project {
+  id        String  @id @default(uuid())
+  name      String
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id])
+  members   User[]  @relation("ProjectMembers")
+  tasks     Task[]
+}
+
+model Task {
+  id         String     @id @default(uuid())
+  title      String
+  status     String     @default("TODO") // "TODO" | "IN_PROGRESS" | "RESOLVED"
+
+  workerId   String?
+  worker     User?      @relation("WorkerTasks", fields: [workerId], references: [id])
+
+  assignerId String
+  assigner   User       @relation("AssignerTasks", fields: [assignerId], references: [id])
+
+  projectId  String
+  project    Project    @relation(fields: [projectId], references: [id])
+}
